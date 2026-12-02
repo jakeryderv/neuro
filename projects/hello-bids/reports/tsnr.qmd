@@ -1,0 +1,75 @@
+---
+title: "Temporal SNR of one Haxby run"
+format:
+  gfm: default
+  html:
+    embed-resources: true
+execute:
+  echo: false
+---
+
+```{python}
+import json
+
+import matplotlib.pyplot as plt
+from IPython.display import Markdown
+from nilearn import image, plotting
+
+from neuro.runs import run_dir
+
+# The run this report describes. Change it deliberately, then re-render.
+RUN = run_dir("hello-bids", "20261202-082331-tsnr")
+
+meta = json.loads((RUN / "meta.json").read_text())
+metrics = json.loads((RUN / "metrics.json").read_text())
+tsnr = image.load_img(RUN / "tsnr.nii.gz")
+mean = image.load_img(RUN / "mean_bold.nii.gz")
+dataset = meta["config"]["dataset"]
+```
+
+Temporal SNR (tSNR) is each voxel's mean signal over time divided by its
+standard deviation over time. It is a quick check of how clean a functional
+run is before doing anything else with it.
+
+```{python}
+Markdown(
+    f"**Data:** OpenNeuro `{dataset['id']}` v{dataset['version']}, "
+    f"subject {meta['config']['subject']}, run {meta['config']['run']}.  \n"
+    f"**Run:** `{meta['run_id']}` at commit `{meta['git']['commit'][:8]}`"
+    f"{' (uncommitted changes)' if meta['git']['dirty'] else ''}."
+)
+```
+
+## Result
+
+```{python}
+rows = "\n".join(f"| {k} | {v:.1f} |" if isinstance(v, float) else f"| {k} | {v} |"
+                 for k, v in metrics.items())
+Markdown(f"| metric | value |\n|---|---|\n{rows}")
+```
+
+```{python}
+#| label: fig-tsnr-map
+#| fig-cap: "tSNR over the mean functional image, axial slices."
+fig = plt.figure(figsize=(11, 3))
+plotting.plot_stat_map(
+    tsnr, bg_img=mean, display_mode="z", cut_coords=6, cmap="viridis", figure=fig
+)
+plt.show()
+```
+
+```{python}
+#| label: fig-tsnr-hist
+#| fig-cap: "Distribution of tSNR inside the brain mask."
+values = tsnr.get_fdata()
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.hist(values[values > 0], bins=80)
+ax.set(xlabel="tSNR", ylabel="voxels")
+plt.show()
+```
+
+## Reading it
+
+Median tSNR inside the mask is about 100. It falls toward the edge of the
+brain and near the ventral surface, where signal dropout and partial-volume
+effects are expected.

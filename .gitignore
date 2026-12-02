@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local caches, mirrored to R2 (see README)
+/data/
+/runs/
+
+# Secrets
+.env
+
+# Quarto: the rendered .md and its figures are committed; other formats are not
+.quarto/
+/projects/*/reports/*.html
+/projects/*/reports/*.pdf
